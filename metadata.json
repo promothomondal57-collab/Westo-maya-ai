@@ -1,0 +1,6 @@
+{
+  "name": "Maya AI",
+  "description": "Cool neon-pink & deep-purple glassmorphism AI Companion app featuring a 3D avatar, mood brain, voice chat, Hinglish/English Gemini AI personality, and 8 full-page settings rooms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

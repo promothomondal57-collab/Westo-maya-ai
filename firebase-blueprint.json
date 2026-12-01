@@ -1,0 +1,186 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Stores Maya AI companion settings, user name memory, mood brain state, voice config, wallpaper, license status, and 3D GLB config.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Name that Maya AI remembers and uses to greet the user."
+        },
+        "activeMode": {
+          "type": "string",
+          "enum": ["CALM", "FOCUSED", "CREATIVE"],
+          "description": "Selected Maya AI personality mode."
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["HAPPY", "SAD", "ANGRY"],
+          "description": "Active Mood Brain glow state."
+        },
+        "autoMood": {
+          "type": "boolean",
+          "description": "Whether Mood Brain updates automatically from conversation tone."
+        },
+        "wallpaper": {
+          "type": "string",
+          "enum": ["PURPLE_NEON", "MIDNIGHT_CYBER", "OBSIDIAN_ROSE", "AURORA_VIOLET"],
+          "description": "Selected ambient dark glassmorphism wallpaper preset."
+        },
+        "glowIntensity": {
+          "type": "number",
+          "description": "Neon glow intensity multiplier (0.2 to 1.0)."
+        },
+        "voiceEnabled": {
+          "type": "boolean",
+          "description": "Whether Maya speaks replies aloud using Female Voice TTS."
+        },
+        "voicePitch": {
+          "type": "number",
+          "description": "Female TTS voice pitch (0.6 to 1.5)."
+        },
+        "voiceRate": {
+          "type": "number",
+          "description": "Female TTS speech rate (0.6 to 1.5)."
+        },
+        "hinglishLevel": {
+          "type": "string",
+          "enum": ["BALANCED", "HEAVY", "ENGLISH"],
+          "description": "Hinglish + English conversation mix."
+        },
+        "shortReplies": {
+          "type": "boolean",
+          "description": "Keep Maya replies concise and punchy."
+        },
+        "alwaysSayAi": {
+          "type": "boolean",
+          "description": "Ensure Maya always identifies herself as an AI."
+        },
+        "appLockEnabled": {
+          "type": "boolean",
+          "description": "Enable PIN security lock in Security room."
+        },
+        "pinCode": {
+          "type": "string",
+          "description": "Optional 4-digit PIN code for Security room lock."
+        },
+        "geminiModel": {
+          "type": "string",
+          "enum": ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
+          "description": "Active Gemini model via Firebase AI Logic."
+        },
+        "activeKeySlot": {
+          "type": "integer",
+          "description": "Active key rotation slot (1 to 3) in Gemini Room."
+        },
+        "licenseKey": {
+          "type": "string",
+          "description": "Entered license key for Paid Key system."
+        },
+        "licenseTier": {
+          "type": "string",
+          "enum": ["FREE", "PRO"],
+          "description": "Current license tier."
+        },
+        "memorySummary": {
+          "type": "string",
+          "description": "Rolling summary of past talks and user facts Maya remembers."
+        },
+        "glbModelUri": {
+          "type": "string",
+          "description": "Optional URI or asset reference for user 3D GLB model (e.g. westo.glb)."
+        },
+        "glbAutoRotate": {
+          "type": "boolean",
+          "description": "Enable auto-rotate on 3D GLB model viewer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "activeMode",
+        "mood",
+        "autoMood",
+        "wallpaper",
+        "glowIntensity",
+        "voiceEnabled",
+        "voicePitch",
+        "voiceRate",
+        "hinglishLevel",
+        "shortReplies",
+        "alwaysSayAi",
+        "appLockEnabled",
+        "pinCode",
+        "geminiModel",
+        "activeKeySlot",
+        "licenseKey",
+        "licenseTier",
+        "memorySummary",
+        "glbAutoRotate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Persisted conversation message between user and Maya AI.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "sender": {
+          "type": "string",
+          "enum": ["MAYA", "USER"],
+          "description": "Message sender."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body."
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["HAPPY", "SAD", "ANGRY"],
+          "description": "Mood Brain state associated with this message."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["CALM", "FOCUSED", "CREATIVE"],
+          "description": "Mode active when message was sent."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when message was created (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "sender", "text", "mood", "mode", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, Maya memory, and 8-room settings document."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User conversation history subcollection with Maya AI."
+    }
+  }
+}

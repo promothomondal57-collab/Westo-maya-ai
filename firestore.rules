@@ -1,0 +1,123 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.activeMode in ['CALM', 'FOCUSED', 'CREATIVE'] &&
+             data.mood in ['HAPPY', 'SAD', 'ANGRY'] &&
+             data.autoMood is bool &&
+             data.wallpaper in ['PURPLE_NEON', 'MIDNIGHT_CYBER', 'OBSIDIAN_ROSE', 'AURORA_VIOLET'] &&
+             data.glowIntensity is number && data.glowIntensity >= 0.2 && data.glowIntensity <= 1.0 &&
+             data.voiceEnabled is bool &&
+             data.voicePitch is number && data.voicePitch >= 0.6 && data.voicePitch <= 1.5 &&
+             data.voiceRate is number && data.voiceRate >= 0.6 && data.voiceRate <= 1.5 &&
+             data.hinglishLevel in ['BALANCED', 'HEAVY', 'ENGLISH'] &&
+             data.shortReplies is bool &&
+             data.alwaysSayAi is bool &&
+             data.appLockEnabled is bool &&
+             data.pinCode is string && data.pinCode.size() <= 6 &&
+             data.geminiModel in ['gemini-3.8-flash', 'gemini-3.5-flash-lite'] &&
+             data.activeKeySlot is int && data.activeKeySlot >= 1 && data.activeKeySlot <= 3 &&
+             data.licenseKey is string && data.licenseKey.size() <= 40 &&
+             data.licenseTier in ['FREE', 'PRO'] &&
+             data.memorySummary is string && data.memorySummary.size() <= 500 &&
+             data.glbAutoRotate is bool &&
+             (!('glbModelUri' in data) || (data.glbModelUri is string && data.glbModelUri.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.sender in ['MAYA', 'USER'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             data.mood in ['HAPPY', 'SAD', 'ANGRY'] &&
+             data.mode in ['CALM', 'FOCUSED', 'CREATIVE'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'activeMode', 'mood', 'autoMood',
+                         'wallpaper', 'glowIntensity', 'voiceEnabled', 'voicePitch',
+                         'voiceRate', 'hinglishLevel', 'shortReplies', 'alwaysSayAi',
+                         'appLockEnabled', 'pinCode', 'geminiModel', 'activeKeySlot',
+                         'licenseKey', 'licenseTier', 'memorySummary', 'glbAutoRotate',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'activeMode', 'mood', 'autoMood',
+                         'wallpaper', 'glowIntensity', 'voiceEnabled', 'voicePitch',
+                         'voiceRate', 'hinglishLevel', 'shortReplies', 'alwaysSayAi',
+                         'appLockEnabled', 'pinCode', 'geminiModel', 'activeKeySlot',
+                         'licenseKey', 'licenseTier', 'memorySummary', 'glbModelUri',
+                         'glbAutoRotate', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'activeMode', 'mood', 'autoMood',
+                         'wallpaper', 'glowIntensity', 'voiceEnabled', 'voicePitch',
+                         'voiceRate', 'hinglishLevel', 'shortReplies', 'alwaysSayAi',
+                         'appLockEnabled', 'pinCode', 'geminiModel', 'activeKeySlot',
+                         'licenseKey', 'licenseTier', 'memorySummary', 'glbModelUri',
+                         'glbAutoRotate', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(messageId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'sender', 'text', 'mood', 'mode', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sender', 'text', 'mood', 'mode', 'createdAt']) &&
+                         isValidChatMessage(incoming());
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(messageId);
+      }
+    }
+  }
+}
